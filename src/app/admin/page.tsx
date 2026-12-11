@@ -280,6 +280,8 @@ export default function AdminDashboard() {
           <div className="bg-slate-950 p-2.5 rounded-xl text-center"><span className="text-red-400 font-bold">RED TEAM</span> <div className="text-xl font-black font-mono text-white">{teamScores.red}</div></div>
           <div className="bg-slate-950 p-2.5 rounded-xl text-center"><span className="text-green-400 font-bold">GREEN TEAM</span> <div className="text-xl font-black font-mono text-white">{teamScores.green}</div></div>
           <div className="bg-slate-950 p-2.5 rounded-xl text-center"><span className="text-yellow-400 font-bold">YELLOW TEAM</span> <div className="text-xl font-black font-mono text-white">{teamScores.yellow}</div></div>
+          <div className="bg-slate-950 p-2.5 rounded-xl text-center"><span className="text-yellow-400 font-bold">YELLOW TEAM</span> <div className="text-xl font-black font-mono text-white">{teamScores.pink}</div></div>
+          <div className="bg-slate-950 p-2.5 rounded-xl text-center"><span className="text-yellow-400 font-bold">YELLOW TEAM</span> <div className="text-xl font-black font-mono text-white">{teamScores.violet}</div></div>
         </div>
       </div>
 
