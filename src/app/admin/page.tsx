@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { db } from '@/lib/supabase';
-import { Settings, RefreshCw, Plus, Minus, Users } from 'lucide-react';
+import { Settings, RefreshCw, Plus, Minus, Users, ShieldCheck, Shield } from 'lucide-react';
 
 export default function AdminDashboard() {
   const [isAuthed, setIsAuthed] = useState(false);
@@ -14,6 +14,8 @@ export default function AdminDashboard() {
   const [activePlayersCount, setActivePlayersCount] = useState(0);
   const [teamScores, setTeamScores] = useState({ blue: 0, red: 0, green: 0, yellow: 0 });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isSafezone, setIsSafezone] = useState(false);
+  const [isTogglingSafezone, setIsTogglingSafezone] = useState(false);
 
   // ระบบบวก/ลบคะแนนแบบพระเจ้า (God Mode)
   const [searchId, setSearchId] = useState('');
@@ -66,6 +68,15 @@ export default function AdminDashboard() {
           const updatedTarget = p.find(item => item.id === targetPlayer.id);
           if (updatedTarget) setTargetPlayer(updatedTarget);
         }
+      }
+
+      const { data: settingData } = await db()
+        .from('game_settings')
+        .select('is_safezone')
+        .eq('id', 'global')
+        .maybeSingle();
+      if (settingData) {
+        setIsSafezone(Boolean(settingData.is_safezone));
       }
     } catch (err) {
       alert('เกิดข้อผิดพลาดในการดึงข้อมูลล่าสุด');
@@ -127,12 +138,30 @@ export default function AdminDashboard() {
     try {
       await db().from('players').update({ score: 0, player_name: null, is_active: false }).neq('id', '');
       await db().from('drop_codes').update({ is_used: false, used_by: null, used_at: null }).neq('code', '');
+      await db().from('game_settings').upsert({ id: 'global', is_safezone: false, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      setIsSafezone(false);
       setTargetPlayer(null);
       setSearchId('');
       fetchLatestData(); // โหลดข้อมูลเปล่าๆ กลับมาโชว์
       alert('⚡ ล้างข้อมูลสำเร็จกระดานคะแนนเคลียร์เรียบร้อย!');
     } catch (err) {
       alert('เกิดข้อผิดพลาด');
+    }
+  };
+
+  const handleToggleSafezone = async () => {
+    const nextValue = !isSafezone;
+    try {
+      setIsTogglingSafezone(true);
+      const { error } = await db()
+        .from('game_settings')
+        .upsert({ id: 'global', is_safezone: nextValue, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      if (error) throw error;
+      setIsSafezone(nextValue);
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการเปลี่ยนสถานะ Safezone');
+    } finally {
+      setIsTogglingSafezone(false);
     }
   };
 
@@ -184,6 +213,35 @@ export default function AdminDashboard() {
         <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
         {isRefreshing ? 'ดึงข้อมูลจากเซิร์ฟเวอร์...' : 'อัปเดตข้อมูลล่าสุด (FETCH LATEST)'}
       </button>
+
+      {/* 🛡️ ควบคุมสถานะ Safezone */}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          {isSafezone ? (
+            <ShieldCheck className="w-6 h-6 text-emerald-400 shrink-0" />
+          ) : (
+            <Shield className="w-6 h-6 text-slate-500 shrink-0" />
+          )}
+          <div>
+            <div className="text-xs font-black uppercase tracking-wider text-slate-200">SAFEZONE MODE</div>
+            <div className={`text-[11px] font-bold ${isSafezone ? 'text-emerald-400' : 'text-slate-400'}`}>
+              สถานะ: {isSafezone ? 'เปิดใช้งานอยู่ (ON)' : 'ปิดอยู่ (OFF)'}
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleToggleSafezone}
+          disabled={isTogglingSafezone}
+          className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition disabled:opacity-50 ${
+            isSafezone
+              ? 'bg-red-600 hover:bg-red-500 text-white'
+              : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+          }`}
+        >
+          {isTogglingSafezone ? 'SAVING...' : isSafezone ? 'ปิด SAFEZONE' : 'เปิด SAFEZONE'}
+        </button>
+      </div>
 
       {/* บอร์ดสถิติรวม */}
       <div className="grid grid-cols-2 gap-3">

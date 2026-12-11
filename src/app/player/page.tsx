@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { db, supabase } from '@/lib/supabase';
-import { ShieldAlert, User, Eye, ArrowLeftRight, X } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, Shield, User, Eye, ArrowLeftRight, X } from 'lucide-react';
 
 export default function PlayerDashboard() {
   const [player, setPlayer] = useState<any>(null);
@@ -18,6 +18,7 @@ export default function PlayerDashboard() {
 
   // ⏱️ ระบบ Cooldown 
   const [cooldownTime, setCooldownTime] = useState(0);
+  const [isSafezone, setIsSafezone] = useState(false);
 
   // 🔮 ระบบ Popup สำหรับไอเทมลับ (See Score / Swap Score)
   const [activePopup, setActivePopup] = useState<{ type: 'see_score' | 'swap_score'; codeData: any } | null>(null);
@@ -40,6 +41,15 @@ export default function PlayerDashboard() {
         setPlayer(pData);
         const remaining = calculateRemainingCooldown(pData.cooldown_until);
         if (remaining > 0) setCooldownTime(remaining);
+      }
+
+      const { data: settingData } = await db()
+        .from('game_settings')
+        .select('is_safezone')
+        .eq('id', 'global')
+        .maybeSingle();
+      if (settingData) {
+        setIsSafezone(Boolean(settingData.is_safezone));
       }
     };
     initFetch();
@@ -81,8 +91,22 @@ export default function PlayerDashboard() {
       )
       .subscribe();
 
+    const safezoneChannel = supabase
+      .channel('global-safezone-status')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'game_settings', filter: 'id=eq.global' },
+        (payload: any) => {
+          if (payload.new && typeof payload.new.is_safezone === 'boolean') {
+            setIsSafezone(payload.new.is_safezone);
+          }
+        }
+      )
+      .subscribe();
+
     return () => {
       supabase.removeChannel(playerChannel);
+      supabase.removeChannel(safezoneChannel);
     };
   }, [router]);
 
@@ -338,6 +362,31 @@ export default function PlayerDashboard() {
     <main className={`min-h-screen p-4 flex flex-col items-center transition-colors duration-500 relative ${isJailed ? 'bg-red-950/90' : 'bg-slate-950'}`}>
       <div className="w-full max-w-sm space-y-4">
         
+        {/* สถานะ Safezone */}
+        <div
+          className={`flex items-center justify-between px-4 py-2.5 rounded-2xl border text-xs font-bold transition-all ${
+            isSafezone
+              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.15)]'
+              : 'bg-slate-900 border-slate-800 text-slate-400'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {isSafezone ? (
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            ) : (
+              <Shield className="w-4 h-4 text-slate-500" />
+            )}
+            <span className="uppercase tracking-wider">SAFEZONE</span>
+          </div>
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+              isSafezone ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+            }`}
+          >
+            {isSafezone ? 'เปิดใช้งานอยู่' : 'ปิดอยู่'}
+          </span>
+        </div>
+
         {/* บัตรสเตตัสผู้เล่น */}
         {isJailed ? (
           <div className="bg-red-900/40 border-2 border-red-500 rounded-2xl p-5 text-center space-y-2 shadow-[0_0_30px_rgba(239,68,68,0.3)] animate-pulse">
