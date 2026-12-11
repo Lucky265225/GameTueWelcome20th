@@ -12,7 +12,14 @@ export default function AdminDashboard() {
   const [allPlayers, setAllPlayers] = useState<any[]>([]);
   const [grandTotalScore, setGrandTotalScore] = useState(0);
   const [activePlayersCount, setActivePlayersCount] = useState(0);
-  const [teamScores, setTeamScores] = useState({ blue: 0, red: 0, green: 0, yellow: 0 });
+  const [teamScores, setTeamScores] = useState({
+    blue: 0,
+    red: 0,
+    green: 0,
+    yellow: 0,
+    pink: 0,
+    violet: 0
+  });
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSafezone, setIsSafezone] = useState(false);
   const [isTogglingSafezone, setIsTogglingSafezone] = useState(false);
@@ -29,18 +36,30 @@ export default function AdminDashboard() {
   const calculateStats = (playersList: any[]) => {
     let grandTotal = 0;
     let activeCount = 0;
-    let teams = { blue: 0, red: 0, green: 0, yellow: 0 };
+
+    let teams = {
+      blue: 0,
+      red: 0,
+      green: 0,
+      yellow: 0,
+      pink: 0,
+      violet: 0
+    };
 
     playersList.forEach((p) => {
       const score = p.score || 0;
       grandTotal += score;
+
       if (p.is_active) activeCount += 1;
 
       const color = p.team_color?.toLowerCase();
+
       if (color === 'blue') teams.blue += score;
       if (color === 'red') teams.red += score;
       if (color === 'green') teams.green += score;
       if (color === 'yellow') teams.yellow += score;
+      if (color === 'pink') teams.pink += score;
+      if (color === 'violet') teams.violet += score;
     });
 
     setGrandTotalScore(grandTotal);
@@ -56,13 +75,13 @@ export default function AdminDashboard() {
         .from('players')
         .select('*')
         .order('id', { ascending: true });
-      
+
       if (error) throw error;
 
       if (p) {
         setAllPlayers(p);
         calculateStats(p);
-        
+
         // ถ้ากำลังเปิดหน้าต่างคุมใครค้างไว้ ให้ดึงค่าอัปเดตของคนนั้นมาด้วย
         if (targetPlayer) {
           const updatedTarget = p.find(item => item.id === targetPlayer.id);
@@ -119,11 +138,11 @@ export default function AdminDashboard() {
     try {
       const { error } = await db().from('players').update({ score: newScore }).eq('id', targetPlayer.id);
       if (error) throw error;
-      
+
       // อัปเดตข้อมูลหน้าจอทันทีหลังปรับแต้มสำเร็จโดยไม่ต้องรอรีเฟรชใหญ่
       const updatedPlayer = { ...targetPlayer, score: newScore };
       setTargetPlayer(updatedPlayer);
-      
+
       const updatedList = allPlayers.map(p => p.id === targetPlayer.id ? updatedPlayer : p);
       setAllPlayers(updatedList);
       calculateStats(updatedList);
@@ -188,7 +207,7 @@ export default function AdminDashboard() {
 
   return (
     <main className="min-h-screen bg-slate-950 text-white p-4 max-w-md mx-auto space-y-4 pb-20">
-      
+
       {/* ส่วนหัวแอดมิน */}
       <div className="flex justify-between items-center border-b border-slate-800 pb-3">
         <div>
@@ -204,11 +223,10 @@ export default function AdminDashboard() {
         type="button"
         onClick={fetchLatestData}
         disabled={isRefreshing}
-        className={`w-full py-3 rounded-2xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 border transition ${
-          isRefreshing 
-            ? 'bg-slate-900 border-slate-800 text-slate-500 cursor-not-allowed' 
+        className={`w-full py-3 rounded-2xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 border transition ${isRefreshing
+            ? 'bg-slate-900 border-slate-800 text-slate-500 cursor-not-allowed'
             : 'bg-cyan-600 border-cyan-500 text-white hover:bg-cyan-500 shadow-[0_0_15px_rgba(8,145,178,0.2)]'
-        }`}
+          }`}
       >
         <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
         {isRefreshing ? 'ดึงข้อมูลจากเซิร์ฟเวอร์...' : 'อัปเดตข้อมูลล่าสุด (FETCH LATEST)'}
@@ -233,11 +251,10 @@ export default function AdminDashboard() {
           type="button"
           onClick={handleToggleSafezone}
           disabled={isTogglingSafezone}
-          className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition disabled:opacity-50 ${
-            isSafezone
+          className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition disabled:opacity-50 ${isSafezone
               ? 'bg-red-600 hover:bg-red-500 text-white'
               : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-          }`}
+            }`}
         >
           {isTogglingSafezone ? 'SAVING...' : isSafezone ? 'ปิด SAFEZONE' : 'เปิด SAFEZONE'}
         </button>
